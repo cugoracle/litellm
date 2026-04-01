@@ -1,6 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nProvider, LOCALE_STORAGE_KEY } from "@/contexts/I18nContext";
+import { getCookie } from "@/utils/cookieUtils";
+import { isJwtExpired } from "@/utils/jwtUtils";
+import { useUIConfig } from "@/app/(dashboard)/hooks/uiConfig/useUIConfig";
 import LoginPage from "./LoginPage";
 
 const mockPush = vi.fn();
@@ -52,10 +56,6 @@ vi.mock("@/hooks/useWorker", () => ({
   })),
 }));
 
-import { useUIConfig } from "@/app/(dashboard)/hooks/uiConfig/useUIConfig";
-import { getCookie } from "@/utils/cookieUtils";
-import { isJwtExpired } from "@/utils/jwtUtils";
-
 const createQueryClient = () =>
   new QueryClient({
     defaultOptions: {
@@ -66,11 +66,23 @@ const createQueryClient = () =>
     },
   });
 
+function renderLoginPage() {
+  const queryClient = createQueryClient();
+  return render(
+    <I18nProvider>
+      <QueryClientProvider client={queryClient}>
+        <LoginPage />
+      </QueryClientProvider>
+    </I18nProvider>,
+  );
+}
+
 describe("LoginPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPush.mockClear();
     mockReplace.mockClear();
+    window.localStorage.clear();
   });
 
   it("should render", async () => {
@@ -85,16 +97,32 @@ describe("LoginPage", () => {
     });
     (getCookie as ReturnType<typeof vi.fn>).mockReturnValue(null);
 
-    const queryClient = createQueryClient();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <LoginPage />
-      </QueryClientProvider>,
-    );
+    renderLoginPage();
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Login" })).toBeInTheDocument();
     });
+  });
+
+  it("should render Chinese copy when the saved locale is zh-CN", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+    (useUIConfig as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: {
+        auto_redirect_to_sso: false,
+        server_root_path: "/",
+        proxy_base_url: null,
+        sso_configured: false,
+      },
+      isLoading: false,
+    });
+    (getCookie as ReturnType<typeof vi.fn>).mockReturnValue(null);
+
+    renderLoginPage();
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "登录" })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "使用 SSO 登录" })).toBeInTheDocument();
   });
 
   it("should call router.replace to dashboard when jwt is valid", async () => {
@@ -111,12 +139,7 @@ describe("LoginPage", () => {
     (getCookie as ReturnType<typeof vi.fn>).mockReturnValue(validToken);
     (isJwtExpired as ReturnType<typeof vi.fn>).mockReturnValue(false);
 
-    const queryClient = createQueryClient();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <LoginPage />
-      </QueryClientProvider>,
-    );
+    renderLoginPage();
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith("/ui");
@@ -137,12 +160,7 @@ describe("LoginPage", () => {
     (getCookie as ReturnType<typeof vi.fn>).mockReturnValue(invalidToken);
     (isJwtExpired as ReturnType<typeof vi.fn>).mockReturnValue(true);
 
-    const queryClient = createQueryClient();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <LoginPage />
-      </QueryClientProvider>,
-    );
+    renderLoginPage();
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith("http://localhost:4000/sso/key/generate");
@@ -163,12 +181,7 @@ describe("LoginPage", () => {
     (getCookie as ReturnType<typeof vi.fn>).mockReturnValue(invalidToken);
     (isJwtExpired as ReturnType<typeof vi.fn>).mockReturnValue(true);
 
-    const queryClient = createQueryClient();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <LoginPage />
-      </QueryClientProvider>,
-    );
+    renderLoginPage();
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Login" })).toBeInTheDocument();
@@ -192,12 +205,7 @@ describe("LoginPage", () => {
     (getCookie as ReturnType<typeof vi.fn>).mockReturnValue(validToken);
     (isJwtExpired as ReturnType<typeof vi.fn>).mockReturnValue(false);
 
-    const queryClient = createQueryClient();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <LoginPage />
-      </QueryClientProvider>,
-    );
+    renderLoginPage();
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith("/ui");
@@ -218,12 +226,7 @@ describe("LoginPage", () => {
     });
     (getCookie as ReturnType<typeof vi.fn>).mockReturnValue(null);
 
-    const queryClient = createQueryClient();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <LoginPage />
-      </QueryClientProvider>,
-    );
+    renderLoginPage();
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toBeInTheDocument();
@@ -247,12 +250,7 @@ describe("LoginPage", () => {
     (getCookie as ReturnType<typeof vi.fn>).mockReturnValue(null);
     (isJwtExpired as ReturnType<typeof vi.fn>).mockReturnValue(true);
 
-    const queryClient = createQueryClient();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <LoginPage />
-      </QueryClientProvider>,
-    );
+    renderLoginPage();
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Login" })).toBeInTheDocument();
@@ -274,12 +272,7 @@ describe("LoginPage", () => {
     (getCookie as ReturnType<typeof vi.fn>).mockReturnValue(null);
     (isJwtExpired as ReturnType<typeof vi.fn>).mockReturnValue(true);
 
-    const queryClient = createQueryClient();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <LoginPage />
-      </QueryClientProvider>,
-    );
+    renderLoginPage();
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Login" })).toBeInTheDocument();

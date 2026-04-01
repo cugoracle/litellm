@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders, screen, waitFor } from "../../tests/test-utils";
 import Navbar from "./navbar";
 
-// Mock the hooks and utilities
 vi.mock("@/components/networking", () => ({
   getProxyBaseUrl: vi.fn(() => "http://localhost:4000"),
   serverRootPath: "",
@@ -27,7 +26,7 @@ const mockUserDropdownData = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock("./Navbar/UserDropdown/UserDropdown", async (importOriginal) => {
+vi.mock("./Navbar/UserDropdown/UserDropdown", async () => {
   const React = await import("react");
   const { useState } = React;
   const localStorageUtils = await import("@/utils/localStorageUtils");
@@ -53,8 +52,8 @@ vi.mock("./Navbar/UserDropdown/UserDropdown", async (importOriginal) => {
                 <input
                   type="checkbox"
                   aria-label="Toggle hide new feature indicators"
-                  onChange={(e) => {
-                    if (e.target.checked) {
+                  onChange={(event) => {
+                    if (event.target.checked) {
                       localStorageUtils.setLocalStorageItem("disableShowNewBadge", "true");
                       localStorageUtils.emitLocalStorageChange("disableShowNewBadge");
                     }
@@ -74,7 +73,6 @@ vi.mock("@/utils/proxyUtils", () => ({
   fetchProxySettings: vi.fn(),
 }));
 
-// Mock CommunityEngagementButtons component
 vi.mock("./Navbar/CommunityEngagementButtons/CommunityEngagementButtons", () => ({
   CommunityEngagementButtons: () => (
     <div data-testid="community-engagement-buttons">
@@ -88,10 +86,9 @@ vi.mock("./Navbar/CommunityEngagementButtons/CommunityEngagementButtons", () => 
   ),
 }));
 
-// Create mock functions that can be controlled in tests
 let mockUseThemeImpl = () => ({ logoUrl: null as string | null });
 let mockUseHealthReadinessImpl = () => ({ data: null as any });
-let mockGetLocalStorageItemImpl = (key: string) => null as string | null;
+let mockGetLocalStorageItemImpl = (_key: string) => null as string | null;
 let mockUseAuthorizedImpl = () => ({
   userId: "test-user",
   userEmail: "test@example.com",
@@ -123,7 +120,6 @@ vi.mock("@/utils/cookieUtils", () => ({
   clearTokenCookies: vi.fn(),
 }));
 
-// Mock window.location.href for logout testing
 Object.defineProperty(window, "location", {
   value: { href: "" },
   writable: true,
@@ -148,6 +144,18 @@ describe("Navbar", () => {
 
     expect(screen.getByText("Docs")).toBeInTheDocument();
     expect(screen.getByText("User")).toBeInTheDocument();
+  });
+
+  it("should allow switching the navigation chrome to Chinese", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Navbar {...defaultProps} onToggleSidebar={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "中文" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("文档")).toBeInTheDocument();
+    });
+    expect(screen.getByTitle("收起侧边栏")).toBeInTheDocument();
   });
 
   it("should display user information in dropdown", async () => {
@@ -199,7 +207,6 @@ describe("Navbar", () => {
       expect(screen.getByText("Premium")).toBeInTheDocument();
     });
 
-    // Reset mock
     mockUserDropdownData.current = originalCurrent;
   });
 
@@ -210,7 +217,6 @@ describe("Navbar", () => {
 
     expect(screen.getByText("v1.0.0")).toBeInTheDocument();
 
-    // Reset mock
     mockUseHealthReadinessImpl = () => ({ data: null });
   });
 
@@ -222,7 +228,6 @@ describe("Navbar", () => {
     const logoImg = screen.getByAltText("LiteLLM Brand");
     expect(logoImg).toHaveAttribute("src", "https://example.com/custom-logo.png");
 
-    // Reset mock
     mockUseThemeImpl = () => ({ logoUrl: null });
   });
 
@@ -236,7 +241,6 @@ describe("Navbar", () => {
   it("should handle hide new features toggle", async () => {
     const user = userEvent.setup();
 
-    // Initially disabled
     mockGetLocalStorageItemImpl = (key: string) => {
       if (key === "disableShowNewBadge") return "false";
       return null;
@@ -250,18 +254,14 @@ describe("Navbar", () => {
       expect(screen.getByText("test-user")).toBeInTheDocument();
     });
 
-    // Find and click the toggle switch
     const toggleSwitch = screen.getByLabelText("Toggle hide new feature indicators");
     await user.click(toggleSwitch);
 
-    // The functions are mocked globally, so we can check if they were called
-    // by accessing them through the mock registry
     const localStorageUtils = vi.mocked(await import("@/utils/localStorageUtils"));
     expect(localStorageUtils.setLocalStorageItem).toHaveBeenCalledWith("disableShowNewBadge", "true");
     expect(localStorageUtils.emitLocalStorageChange).toHaveBeenCalledWith("disableShowNewBadge");
 
-    // Reset mock
-    mockGetLocalStorageItemImpl = (key: string) => null;
+    mockGetLocalStorageItemImpl = (_key: string) => null;
   });
 
   it("should handle logout functionality", async () => {
@@ -275,7 +275,6 @@ describe("Navbar", () => {
       expect(screen.getByText("test-user")).toBeInTheDocument();
     });
 
-    // Click logout
     await user.click(screen.getByText("Logout"));
 
     const cookieUtils = vi.mocked(await import("@/utils/cookieUtils"));
@@ -286,7 +285,6 @@ describe("Navbar", () => {
   it("should not render dark mode toggle slider", () => {
     renderWithProviders(<Navbar {...defaultProps} />);
 
-    // DO NOT RENDER THIS UNTIL ALL COMPONENTS ARE CONFIRMED TO SUPPORT DARK MODE STYLES. IT IS AN ISSUE IF THIS TEST FAILS.
     expect(screen.queryByTestId("dark-mode-toggle")).not.toBeInTheDocument();
   });
 });

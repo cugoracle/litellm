@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 
 import AntdGlobalProvider from "@/contexts/AntdGlobalProvider";
+import { I18nProvider } from "@/contexts/I18nContext";
 import ReactQueryProvider from "@/contexts/ReactQueryProvider";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -19,11 +20,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
-        <ReactQueryProvider>
-          <AntdGlobalProvider>{children}</AntdGlobalProvider>
-        </ReactQueryProvider>
+        <I18nProvider>
+          <ReactQueryProvider>
+            <AntdGlobalProvider>{children}</AntdGlobalProvider>
+          </ReactQueryProvider>
+        </I18nProvider>
       </body>
     </html>
   );

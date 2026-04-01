@@ -4,14 +4,15 @@ import { useLogin } from "@/app/(dashboard)/hooks/login/useLogin";
 import { useUIConfig } from "@/app/(dashboard)/hooks/uiConfig/useUIConfig";
 import LoadingScreen from "@/components/common_components/LoadingScreen";
 import { exchangeLoginCode, getProxyBaseUrl, switchToWorkerUrl } from "@/components/networking";
+import { useI18n } from "@/contexts/I18nContext";
+import { useWorker } from "@/hooks/useWorker";
 import { clearTokenCookies, getCookie } from "@/utils/cookieUtils";
 import { isJwtExpired } from "@/utils/jwtUtils";
 import { consumeReturnUrl, getReturnUrl, isValidReturnUrl } from "@/utils/returnUrlUtils";
-import { InfoCircleOutlined, CloudServerOutlined } from "@ant-design/icons";
+import { CloudServerOutlined, InfoCircleOutlined } from "@ant-design/icons";
 import { Alert, Button, Card, Form, Input, Popover, Select, Space, Typography } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useWorker } from "@/hooks/useWorker";
 
 function LoginPageContent() {
   const [username, setUsername] = useState("");
@@ -22,8 +23,8 @@ function LoginPageContent() {
   const router = useRouter();
   const { workers, selectWorker } = useWorker();
   const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null);
+  const { t } = useI18n();
 
-  // Pre-select worker from URL param (e.g. /ui/login?worker=team-b)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const workerParam = params.get("worker");
@@ -37,18 +38,14 @@ function LoginPageContent() {
       return;
     }
 
-    // Check if admin UI is disabled
     if (uiConfig && uiConfig.admin_ui_disabled) {
       setIsLoading(false);
       return;
     }
 
-    // Cross-origin SSO: worker redirected back with a single-use code.
-    // Exchange it for the JWT via the worker's /v3/login/exchange endpoint.
     const params = new URLSearchParams(window.location.search);
     const ssoCode = params.get("code");
     if (ssoCode) {
-      // codeql[js/user-controlled-bypass]
       const workerUrl = localStorage.getItem("litellm_worker_url");
       exchangeLoginCode(ssoCode, workerUrl).then(() => {
         params.delete("code");
@@ -59,22 +56,16 @@ function LoginPageContent() {
       return;
     }
 
-    // Backwards compat: handle direct token in URL (legacy flow)
     const urlToken = params.get("token");
     if (urlToken && !isJwtExpired(urlToken)) {
       document.cookie = `token=${urlToken}; path=/; SameSite=Lax`;
       params.delete("token");
       const cleanSearch = params.toString();
-      window.history.replaceState(
-        null,
-        "",
-        window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ""),
-      );
+      window.history.replaceState(null, "", window.location.pathname + (cleanSearch ? `?${cleanSearch}` : ""));
       router.replace("/ui/?login=success");
       return;
     }
 
-    // If switching workers on a control plane, clear the old token and show login
     const switchingWorker = params.has("worker");
     if (switchingWorker && uiConfig?.is_control_plane) {
       clearTokenCookies();
@@ -84,7 +75,6 @@ function LoginPageContent() {
 
     const rawToken = getCookie("token");
     if (rawToken && !isJwtExpired(rawToken)) {
-      // User already logged in - redirect to return URL or default
       const returnUrl = consumeReturnUrl();
       if (returnUrl) {
         router.replace(returnUrl);
@@ -95,7 +85,6 @@ function LoginPageContent() {
     }
 
     if (uiConfig && uiConfig.auto_redirect_to_sso) {
-      // For SSO, pass the return URL to the SSO endpoint
       const returnUrl = getReturnUrl();
       let ssoUrl = `${getProxyBaseUrl()}/sso/key/generate`;
       if (returnUrl && isValidReturnUrl(returnUrl)) {
@@ -109,8 +98,7 @@ function LoginPageContent() {
   }, [isConfigLoading, router, uiConfig]);
 
   const handleSubmit = () => {
-    // If a worker is selected, point proxyBaseUrl at it before login
-    const selectedWorker = workers.find((w) => w.worker_id === selectedWorkerId);
+    const selectedWorker = workers.find((worker) => worker.worker_id === selectedWorkerId);
     if (selectedWorker) {
       switchToWorkerUrl(selectedWorker.url);
     }
@@ -119,13 +107,10 @@ function LoginPageContent() {
       { username, password, useV3: !!selectedWorker },
       {
         onSuccess: (data) => {
-          // Update the worker context with the selected worker
           if (selectedWorker) {
             selectWorker(selectedWorker.worker_id);
-            // Stay on the CP's UI — proxyBaseUrl already points at the worker
             router.push("/ui/?login=success");
           } else {
-            // Normal (non-control-plane) login — follow the server's redirect
             const returnUrl = consumeReturnUrl();
             if (returnUrl) {
               router.push(returnUrl);
@@ -135,7 +120,6 @@ function LoginPageContent() {
           }
         },
         onError: () => {
-          // Reset proxyBaseUrl on login failure
           if (selectedWorker) {
             switchToWorkerUrl(null);
           }
@@ -147,30 +131,26 @@ function LoginPageContent() {
   const error = loginMutation.error instanceof Error ? loginMutation.error.message : null;
   const isLoginLoading = loginMutation.isPending;
 
-  const { Title, Text, Paragraph } = Typography;
+  const { Paragraph, Text, Title } = Typography;
 
   if (isConfigLoading || isLoading) {
     return <LoadingScreen />;
   }
 
-  // Show disabled message if admin UI is disabled
   if (uiConfig && uiConfig.admin_ui_disabled) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <Card className="w-full max-w-lg shadow-md">
           <Space direction="vertical" size="middle" className="w-full">
             <div className="text-center">
-              <Title level={2}>🚅 LiteLLM</Title>
+              <Title level={2}>馃敭 LiteLLM</Title>
             </div>
 
             <Alert
-              message="Admin UI Disabled"
+              message={t("login.adminUiDisabled")}
               description={
                 <>
-                  <Paragraph className="text-sm">
-                    The Admin UI has been disabled by the administrator. To re-enable it, please update the following
-                    environment variable:
-                  </Paragraph>
+                  <Paragraph className="text-sm">{t("login.adminUiDisabledDescription")}</Paragraph>
                   <Paragraph className="text-sm">
                     <code className="bg-gray-100 px-1 py-0.5 rounded text-xs">DISABLE_ADMIN_UI=False</code>
                   </Paragraph>
@@ -190,27 +170,26 @@ function LoginPageContent() {
       <Card className="w-full max-w-lg shadow-md">
         <Space direction="vertical" size="middle" className="w-full">
           <div className="text-center">
-            <Title level={2}>🚅 LiteLLM</Title>
+            <Title level={2}>馃敭 LiteLLM</Title>
           </div>
 
           <div className="text-center">
-            <Title level={3}>Login</Title>
-            <Text type="secondary">Access your LiteLLM Admin UI.</Text>
+            <Title level={3}>{t("login.title")}</Title>
+            <Text type="secondary">{t("login.subtitle")}</Text>
           </div>
 
           <Alert
-            message="Default Credentials"
+            message={t("login.defaultCredentials")}
             description={
               <>
                 <Paragraph className="text-sm">
-                  By default, Username is <code className="bg-gray-100 px-1 py-0.5 rounded text-xs">admin</code> and
-                  Password is your set LiteLLM Proxy
-                  <code className="bg-gray-100 px-1 py-0.5 rounded text-xs">MASTER_KEY</code>.
+                  {t("login.defaultCredentialsPrefix")} <code className="bg-gray-100 px-1 py-0.5 rounded text-xs">admin</code>{" "}
+                  {t("login.defaultCredentialsMiddle")} <code className="bg-gray-100 px-1 py-0.5 rounded text-xs">MASTER_KEY</code>.
                 </Paragraph>
                 <Paragraph className="text-sm">
-                  Need to set UI credentials or SSO?{" "}
+                  {t("login.credentialsHelpPrefix")} {" "}
                   <a href="https://docs.litellm.ai/docs/proxy/ui" target="_blank" rel="noopener noreferrer">
-                    Check the documentation
+                    {t("login.checkDocumentation")}
                   </a>
                   .
                 </Paragraph>
@@ -225,31 +204,31 @@ function LoginPageContent() {
 
           <Form onFinish={handleSubmit} layout="vertical" requiredMark={false}>
             {uiConfig?.is_control_plane && workers.length > 0 && (
-              <Form.Item label="Worker" style={{ marginBottom: 16 }}>
+              <Form.Item label={t("login.worker")} style={{ marginBottom: 16 }}>
                 <Select
                   value={selectedWorkerId || undefined}
                   onChange={(value) => setSelectedWorkerId(value)}
-                  placeholder="Choose a worker to connect to"
+                  placeholder={t("login.chooseWorker")}
                   size="large"
                   suffixIcon={<CloudServerOutlined />}
-                  options={workers.map((w) => ({
-                    label: w.name,
-                    value: w.worker_id,
+                  options={workers.map((worker) => ({
+                    label: worker.name,
+                    value: worker.worker_id,
                   }))}
                 />
               </Form.Item>
             )}
 
             <Form.Item
-              label="Username"
+              label={t("login.username")}
               name="username"
-              rules={[{ required: true, message: "Please enter your username" }]}
+              rules={[{ required: true, message: t("login.usernameRequired") }]}
             >
               <Input
-                placeholder="Enter your username"
+                placeholder={t("login.enterUsername")}
                 autoComplete="username"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(event) => setUsername(event.target.value)}
                 disabled={isLoginLoading}
                 size="large"
                 className="rounded-md border-gray-300"
@@ -257,15 +236,15 @@ function LoginPageContent() {
             </Form.Item>
 
             <Form.Item
-              label="Password"
+              label={t("login.password")}
               name="password"
-              rules={[{ required: true, message: "Please enter your password" }]}
+              rules={[{ required: true, message: t("login.passwordRequired") }]}
             >
               <Input.Password
-                placeholder="Enter your password"
+                placeholder={t("login.enterPassword")}
                 autoComplete="current-password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(event) => setPassword(event.target.value)}
                 disabled={isLoginLoading}
                 size="large"
               />
@@ -280,31 +259,25 @@ function LoginPageContent() {
                 block
                 size="large"
               >
-                {isLoginLoading ? "Logging in..." : "Login"}
+                {isLoginLoading ? t("login.loggingIn") : t("login.login")}
               </Button>
             </Form.Item>
             <Form.Item>
               {!uiConfig?.sso_configured ? (
-                <Popover
-                  content="Please configure SSO to log in with SSO."
-                  trigger="hover"
-                >
+                <Popover content={t("login.configureSsoToLogin")} trigger="hover">
                   <Button disabled block size="large">
-                    Login with SSO
+                    {t("login.loginWithSso")}
                   </Button>
                 </Popover>
               ) : (
                 <Button
                   disabled={isLoginLoading || (!!selectedWorkerId && workers.length === 0)}
                   onClick={() => {
-                    const selectedWorker = workers.find((w) => w.worker_id === selectedWorkerId);
+                    const selectedWorker = workers.find((worker) => worker.worker_id === selectedWorkerId);
                     if (selectedWorker) {
-                      // Store worker selection so useWorker hook restores it after redirect
                       localStorage.setItem("litellm_selected_worker_id", selectedWorkerId!);
                       switchToWorkerUrl(selectedWorker.url);
                     }
-                    // SSO on the worker (or this instance if no worker), always
-                    // include return_to so the callback redirects back here
                     const ssoBase = selectedWorker?.url ?? getProxyBaseUrl();
                     const returnTo = encodeURIComponent(window.location.origin + "/ui/login");
                     router.push(`${ssoBase}/sso/key/generate?return_to=${returnTo}`);
@@ -312,7 +285,7 @@ function LoginPageContent() {
                   block
                   size="large"
                 >
-                  Login with SSO
+                  {t("login.loginWithSso")}
                 </Button>
               )}
             </Form.Item>
@@ -323,7 +296,11 @@ function LoginPageContent() {
             type="info"
             showIcon
             closable
-            message={<Text>Single Sign-On (SSO) is enabled. LiteLLM no longer automatically redirects to the SSO login flow upon loading this page. To re-enable auto-redirect-to-SSO, set <Text code>AUTO_REDIRECT_UI_LOGIN_TO_SSO=true</Text> in your environment configuration.</Text>}
+            message={
+              <Text>
+                {t("login.ssoEnabledNotice")} <Text code>AUTO_REDIRECT_UI_LOGIN_TO_SSO=true</Text> {t("login.ssoEnabledNoticeSuffix")}
+              </Text>
+            }
           />
         )}
       </Card>

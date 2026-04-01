@@ -1,10 +1,12 @@
 import { useDisableShowPrompts } from "@/app/(dashboard)/hooks/useDisableShowPrompts";
+import { useI18n } from "@/contexts/I18nContext";
 import { GithubOutlined, SlackOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import React from "react";
 
 export const CommunityEngagementButtons: React.FC = () => {
   const disableShowPrompts = useDisableShowPrompts();
+  const { t } = useI18n();
 
   // Hide buttons if prompts are disabled
   if (disableShowPrompts) {
@@ -20,7 +22,7 @@ export const CommunityEngagementButtons: React.FC = () => {
         icon={<SlackOutlined />}
         className="shadow-md shadow-indigo-500/20 hover:shadow-indigo-500/50 transition-shadow"
       >
-        Join Slack
+        {t("community.joinSlack")}
       </Button>
       <Button
         href="https://github.com/BerriAI/litellm"
@@ -29,7 +31,7 @@ export const CommunityEngagementButtons: React.FC = () => {
         className="shadow-md shadow-indigo-500/20 hover:shadow-indigo-500/50 transition-shadow"
         icon={<GithubOutlined />}
       >
-        Star us on GitHub
+        {t("community.starOnGitHub")}
       </Button>
     </>
   );

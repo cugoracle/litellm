@@ -1,10 +1,10 @@
-import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import { renderWithProviders, screen } from "../../../tests/test-utils";
 import LoadingScreen from "./LoadingScreen";
 
 describe("LoadingScreen", () => {
   it("should render", () => {
-    render(<LoadingScreen />);
+    renderWithProviders(<LoadingScreen />);
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 });

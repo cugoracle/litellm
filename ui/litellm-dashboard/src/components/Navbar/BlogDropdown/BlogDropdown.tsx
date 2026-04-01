@@ -1,15 +1,16 @@
 import { useDisableBlogPosts } from "@/app/(dashboard)/hooks/useDisableBlogPosts";
 import { useBlogPosts, type BlogPost } from "@/app/(dashboard)/hooks/blogPosts/useBlogPosts";
+import { useI18n } from "@/contexts/I18nContext";
 import { LoadingOutlined } from "@ant-design/icons";
-import { Button, Dropdown, Space, Typography } from "antd";
 import type { MenuProps } from "antd";
+import { Button, Dropdown, Space, Typography } from "antd";
 import React from "react";
 
-const { Text, Title, Paragraph } = Typography;
+const { Paragraph, Text, Title } = Typography;
 
-function formatDate(dateStr: string): string {
-  const date = new Date(dateStr + "T00:00:00");
-  return date.toLocaleDateString("en-US", {
+function formatDate(dateStr: string, locale: string): string {
+  const date = new Date(`${dateStr}T00:00:00`);
+  return date.toLocaleDateString(locale === "zh-CN" ? "zh-CN" : "en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -18,8 +19,8 @@ function formatDate(dateStr: string): string {
 
 export const BlogDropdown: React.FC = () => {
   const disableBlogPosts = useDisableBlogPosts();
-
   const { data, isLoading, isError, refetch } = useBlogPosts();
+  const { locale, t } = useI18n();
 
   if (disableBlogPosts) {
     return null;
@@ -35,9 +36,9 @@ export const BlogDropdown: React.FC = () => {
         key: "error",
         label: (
           <Space>
-            <Text type="danger">Failed to load posts</Text>
+            <Text type="danger">{t("blog.failedToLoadPosts")}</Text>
             <Button size="small" onClick={() => refetch()}>
-              Retry
+              {t("common.retry")}
             </Button>
           </Space>
         ),
@@ -45,7 +46,7 @@ export const BlogDropdown: React.FC = () => {
       },
     ];
   } else if (!data || data.posts.length === 0) {
-    items = [{ key: "empty", label: <Text type="secondary">No posts available</Text>, disabled: true }];
+    items = [{ key: "empty", label: <Text type="secondary">{t("blog.noPostsAvailable")}</Text>, disabled: true }];
   } else {
     items = [
       ...data.posts.slice(0, 5).map((post: BlogPost) => ({
@@ -56,7 +57,7 @@ export const BlogDropdown: React.FC = () => {
               {post.title}
             </Title>
             <Text type="secondary" style={{ fontSize: 11 }}>
-              {formatDate(post.date)}
+              {formatDate(post.date, locale)}
             </Text>
             <Paragraph ellipsis={{ rows: 2 }}>{post.description}</Paragraph>
           </a>
@@ -67,7 +68,7 @@ export const BlogDropdown: React.FC = () => {
         key: "view-all",
         label: (
           <a href="https://docs.litellm.ai/blog" target="_blank" rel="noopener noreferrer">
-            View all posts
+            {t("blog.viewAllPosts")}
           </a>
         ),
       },
@@ -76,7 +77,7 @@ export const BlogDropdown: React.FC = () => {
 
   return (
     <Dropdown menu={{ items }} trigger={["hover"]} placement="bottomRight">
-      <Button type="text">Blog</Button>
+      <Button type="text">{t("common.blog")}</Button>
     </Dropdown>
   );
 };

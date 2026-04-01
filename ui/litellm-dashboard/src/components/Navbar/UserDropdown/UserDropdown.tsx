@@ -3,6 +3,7 @@ import { useDisableBlogPosts } from "@/app/(dashboard)/hooks/useDisableBlogPosts
 import { useDisableBouncingIcon } from "@/app/(dashboard)/hooks/useDisableBouncingIcon";
 import { useDisableShowPrompts } from "@/app/(dashboard)/hooks/useDisableShowPrompts";
 import { useDisableUsageIndicator } from "@/app/(dashboard)/hooks/useDisableUsageIndicator";
+import { useI18n } from "@/contexts/I18nContext";
 import {
   emitLocalStorageChange,
   getLocalStorageItem,
@@ -34,6 +35,7 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
   const disableBlogPosts = useDisableBlogPosts();
   const disableBouncingIcon = useDisableBouncingIcon();
   const [disableShowNewBadge, setDisableShowNewBadge] = useState(false);
+  const { t } = useI18n();
 
   useEffect(() => {
     const storedValue = getLocalStorageItem("disableShowNewBadge");
@@ -46,7 +48,7 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
       label: (
         <Space>
           <LogoutOutlined />
-          Logout
+          {t("userDropdown.logout")}
         </Space>
       ),
       onClick: onLogout,
@@ -61,19 +63,12 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
           <Text type="secondary">{userEmail || "-"}</Text>
         </Space>
         {premiumUser ? (
-          <Tag
-            icon={<CrownOutlined />}
-            color="gold"
-          >
-            Premium
+          <Tag icon={<CrownOutlined />} color="gold">
+            {t("userDropdown.premium")}
           </Tag>
         ) : (
-          <Tooltip title="Upgrade to Premium for advanced features" placement="left">
-            <Tag
-              icon={<CrownOutlined />}
-            >
-              Standard
-            </Tag>
+          <Tooltip title={t("userDropdown.upgradeToPremium")} placement="left">
+            <Tag icon={<CrownOutlined />}>{t("userDropdown.standard")}</Tag>
           </Tooltip>
         )}
       </Space>
@@ -81,27 +76,22 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
         <Space>
           <UserOutlined />
-          <Text type="secondary">User ID</Text>
+          <Text type="secondary">{t("userDropdown.userId")}</Text>
         </Space>
-        <Text
-          copyable
-          ellipsis
-          style={{ maxWidth: "150px" }}
-          title={userId || "-"}
-        >
+        <Text copyable ellipsis style={{ maxWidth: "150px" }} title={userId || "-"}>
           {userId || "-"}
         </Text>
       </Space>
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
         <Space>
           <SafetyOutlined />
-          <Text type="secondary">Role</Text>
+          <Text type="secondary">{t("userDropdown.role")}</Text>
         </Space>
         <Text>{userRole}</Text>
       </Space>
       <Divider style={{ margin: "8px 0" }} />
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
-        <Text type="secondary">Hide New Feature Indicators</Text>
+        <Text type="secondary">{t("userDropdown.hideNewFeatureIndicators")}</Text>
         <Switch
           size="small"
           checked={disableShowNewBadge}
@@ -115,11 +105,11 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
               emitLocalStorageChange("disableShowNewBadge");
             }
           }}
-          aria-label="Toggle hide new feature indicators"
+          aria-label={t("userDropdown.toggleHideNewFeatureIndicators")}
         />
       </Space>
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
-        <Text type="secondary">Hide All Prompts</Text>
+        <Text type="secondary">{t("userDropdown.hideAllPrompts")}</Text>
         <Switch
           size="small"
           checked={disableShowPrompts}
@@ -132,11 +122,11 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
               emitLocalStorageChange("disableShowPrompts");
             }
           }}
-          aria-label="Toggle hide all prompts"
+          aria-label={t("userDropdown.toggleHideAllPrompts")}
         />
       </Space>
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
-        <Text type="secondary">Hide Usage Indicator</Text>
+        <Text type="secondary">{t("userDropdown.hideUsageIndicator")}</Text>
         <Switch
           size="small"
           checked={disableUsageIndicator}
@@ -149,11 +139,11 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
               emitLocalStorageChange("disableUsageIndicator");
             }
           }}
-          aria-label="Toggle hide usage indicator"
+          aria-label={t("userDropdown.toggleHideUsageIndicator")}
         />
       </Space>
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
-        <Text type="secondary">Hide Blog Posts</Text>
+        <Text type="secondary">{t("userDropdown.hideBlogPosts")}</Text>
         <Switch
           size="small"
           checked={disableBlogPosts}
@@ -166,11 +156,11 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
               emitLocalStorageChange("disableBlogPosts");
             }
           }}
-          aria-label="Toggle hide blog posts"
+          aria-label={t("userDropdown.toggleHideBlogPosts")}
         />
       </Space>
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
-        <Text type="secondary">Hide Bouncing Icon</Text>
+        <Text type="secondary">{t("userDropdown.hideBouncingIcon")}</Text>
         <Switch
           size="small"
           checked={disableBouncingIcon}
@@ -183,7 +173,7 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
               emitLocalStorageChange("disableBouncingIcon");
             }
           }}
-          aria-label="Toggle hide bouncing icon"
+          aria-label={t("userDropdown.toggleHideBouncingIcon")}
         />
       </Space>
     </Space>
@@ -193,9 +183,7 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
     <Dropdown
       menu={{ items: userItems }}
       popupRender={(menu) => (
-        <div
-          className="bg-white rounded-lg shadow-lg"
-        >
+        <div className="bg-white rounded-lg shadow-lg">
           {renderUserInfoSection()}
           <Divider style={{ margin: 0 }} />
           {React.cloneElement(menu as React.ReactElement, {
@@ -204,10 +192,10 @@ const UserDropdown: React.FC<UserDropdownProps> = ({ onLogout }) => {
         </div>
       )}
     >
-      <Button type="text" >
+      <Button type="text">
         <Space>
           <UserOutlined />
-          <Text>User</Text>
+          <Text>{t("common.user")}</Text>
           <DownOutlined />
         </Space>
       </Button>

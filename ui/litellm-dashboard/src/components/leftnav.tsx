@@ -1,6 +1,7 @@
 import { useOrganizations } from "@/app/(dashboard)/hooks/organizations/useOrganizations";
 import { useTeams } from "@/app/(dashboard)/hooks/teams/useTeams";
 import useAuthorized from "@/app/(dashboard)/hooks/useAuthorized";
+import { useI18n } from "@/contexts/I18nContext";
 import {
   ApiOutlined,
   AppstoreOutlined,
@@ -386,8 +387,55 @@ const menuGroups: MenuGroup[] = [
   },
 ];
 
+const groupLabelKeyMap: Record<string, string> = {
+  "AI GATEWAY": "leftnav.aiGateway",
+  OBSERVABILITY: "leftnav.observability",
+  "ACCESS CONTROL": "leftnav.accessControl",
+  "DEVELOPER TOOLS": "leftnav.developerTools",
+  SETTINGS: "sidebar.settings",
+};
+
+const pageLabelKeyMap: Record<string, string> = {
+  "api-keys": "sidebar.virtualKeys",
+  "llm-playground": "leftnav.playground",
+  models: "sidebar.modelsAndEndpoints",
+  agents: "leftnav.agents",
+  "mcp-servers": "sidebar.mcpServers",
+  guardrails: "sidebar.guardrails",
+  policies: "sidebar.policies",
+  tools: "sidebar.tools",
+  "search-tools": "leftnav.searchTools",
+  "vector-stores": "sidebar.vectorStores",
+  "tool-policies": "leftnav.toolPolicies",
+  new_usage: "sidebar.usage",
+  logs: "sidebar.logs",
+  "guardrails-monitor": "leftnav.guardrailsMonitor",
+  teams: "sidebar.teams",
+  projects: "leftnav.projects",
+  users: "sidebar.internalUsers",
+  organizations: "sidebar.organizations",
+  "access-groups": "leftnav.accessGroups",
+  budgets: "sidebar.budgets",
+  "api-reference": "sidebar.apiReference",
+  "model-hub-table": "leftnav.aiHub",
+  "learning-resources": "leftnav.learningResources",
+  experimental: "sidebar.experimental",
+  caching: "sidebar.caching",
+  prompts: "sidebar.prompts",
+  "transform-request": "sidebar.apiPlayground",
+  "tag-management": "sidebar.tagManagement",
+  "claude-code-plugins": "sidebar.claudeCodePlugins",
+  usage: "sidebar.oldUsage",
+  settings: "sidebar.settings",
+  "router-settings": "sidebar.routerSettings",
+  "logging-and-alerts": "sidebar.loggingAndAlerts",
+  "admin-panel": "sidebar.adminSettings",
+  "cost-tracking": "leftnav.costTracking",
+  "ui-theme": "sidebar.uiTheme",
+};
 const Sidebar: React.FC<SidebarProps> = ({ setPage, defaultSelectedKey, collapsed = false, enabledPagesInternalUsers, enableProjectsUI, disableAgentsForInternalUsers, allowAgentsForTeamAdmins, disableVectorStoresForInternalUsers, allowVectorStoresForTeamAdmins }) => {
   const { userId, accessToken, userRole } = useAuthorized();
+  const { t } = useI18n();
   const { data: organizations } = useOrganizations();
   const { data: teams } = useTeams();
 
@@ -404,7 +452,7 @@ const Sidebar: React.FC<SidebarProps> = ({ setPage, defaultSelectedKey, collapse
 
   // Navigate to page helper
   const navigateToPage = (page: string) => {
-    // For migrated pages, just call setPage — the parent layout handles routing
+    // For migrated pages, just call setPage 鈥?the parent layout handles routing
     if (MIGRATED_PAGES[page]) {
       setPage(page);
       return;
@@ -415,7 +463,7 @@ const Sidebar: React.FC<SidebarProps> = ({ setPage, defaultSelectedKey, collapse
     setPage(page);
   };
 
-  // Wrap label in <a> so every nav item supports right-click → "Open in new tab"
+  // Wrap label in <a> so every nav item supports right-click 鈫?"Open in new tab"
   // and Ctrl/Cmd+click to open in a new tab, while preserving SPA navigation for normal clicks.
   const renderNavLink = (
     label: React.ReactNode,
@@ -523,6 +571,38 @@ const Sidebar: React.FC<SidebarProps> = ({ setPage, defaultSelectedKey, collapse
       });
   };
 
+  const getTranslatedText = (page: string, fallbackLabel: string) => {
+    const translationKey = pageLabelKeyMap[page];
+    return translationKey ? t(translationKey) : fallbackLabel;
+  };
+
+  const getTranslatedLabel = (item: MenuItem): React.ReactNode => {
+    switch (item.key) {
+      case "policies":
+        return <span className="flex items-center gap-4">{t("sidebar.policies")}</span>;
+      case "projects":
+        return (
+          <span className="flex items-center gap-2">
+            {t("leftnav.projects")} <NewBadge />
+          </span>
+        );
+      case "settings":
+        return (
+          <span className="flex items-center gap-2">
+            {t("sidebar.settings")} <NewBadge />
+          </span>
+        );
+      case "admin-panel":
+        return (
+          <span className="flex items-center gap-2">
+            {t("sidebar.adminSettings")} <NewBadge dot><span /></NewBadge>
+          </span>
+        );
+      default:
+        return typeof item.label === "string" ? getTranslatedText(item.page, item.label) : item.label;
+    }
+  };
+
   // Build menu items with groups
   const buildMenuItems = (): MenuProps["items"] => {
     const items: MenuProps["items"] = [];
@@ -551,17 +631,17 @@ const Sidebar: React.FC<SidebarProps> = ({ setPage, defaultSelectedKey, collapse
               marginBottom: "2px",
             }}
           >
-            {group.groupLabel}
+            {t(groupLabelKeyMap[group.groupLabel] ?? group.groupLabel)}
           </span>
         ),
         children: filteredItems.map((item) => ({
           key: item.key,
           icon: item.icon,
-          label: renderNavLink(item.label, item.page, item.external_url),
+          label: renderNavLink(getTranslatedLabel(item), item.page, item.external_url),
           children: item.children?.map((child) => ({
             key: child.key,
             icon: child.icon,
-            label: renderNavLink(child.label, child.page, child.external_url),
+            label: renderNavLink(getTranslatedLabel(child), child.page, child.external_url),
             onClick: () => {
               if (child.external_url) {
                 window.open(child.external_url, "_blank");

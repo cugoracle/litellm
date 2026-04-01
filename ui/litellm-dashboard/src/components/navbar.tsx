@@ -1,6 +1,7 @@
 import { useHealthReadiness } from "@/app/(dashboard)/hooks/healthReadiness/useHealthReadiness";
 import { useDisableBouncingIcon } from "@/app/(dashboard)/hooks/useDisableBouncingIcon";
 import { getProxyBaseUrl } from "@/components/networking";
+import { useI18n } from "@/contexts/I18nContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { clearTokenCookies } from "@/utils/cookieUtils";
 import { clearStoredReturnUrl } from "@/utils/returnUrlUtils";
@@ -45,6 +46,7 @@ const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const baseUrl = getProxyBaseUrl();
   const [logoutUrl, setLogoutUrl] = useState("");
+  const { locale, setLocale, t } = useI18n();
   const { logoUrl } = useTheme();
   const { data: healthData } = useHealthReadiness();
   const version = healthData?.litellm_version;
@@ -95,7 +97,7 @@ const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={onToggleSidebar}
                 className="flex items-center justify-center w-10 h-10 mr-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors"
-                title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                title={sidebarCollapsed ? t("common.expandSidebar") : t("common.collapseSidebar")}
               >
                 <span className="text-lg">{sidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}</span>
               </button>
@@ -107,7 +109,7 @@ const Navbar: React.FC<NavbarProps> = ({
                   <div className="h-10 max-w-48 flex items-center justify-center overflow-hidden">
                     <img
                       src={imageUrl}
-                      alt="LiteLLM Brand"
+                      alt={t("common.liteLlmBrand")}
                       className="max-w-full max-h-full w-auto h-auto object-contain"
                     />
                   </div>
@@ -119,7 +121,7 @@ const Navbar: React.FC<NavbarProps> = ({
                     <span
                       className="absolute -top-1 -left-2 text-lg animate-bounce"
                       style={{ animationDuration: "2s" }}
-                      title="Thanks for using LiteLLM!"
+                      title={t("navbar.thanksForUsingLiteLLM")}
                     >
                       🌑
                     </span>
@@ -142,6 +144,22 @@ const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center space-x-5 ml-auto">
             <WorkerDropdown onWorkerSwitch={handleWorkerSwitch} />
             <CommunityEngagementButtons />
+            <div className="flex items-center rounded-md border border-gray-200 overflow-hidden" aria-label="Language switcher">
+              <button
+                type="button"
+                className={`px-2 py-1 text-xs transition-colors ${locale === "en" ? "bg-gray-900 text-white" : "bg-white text-gray-700"}`}
+                onClick={() => setLocale("en")}
+              >
+                {t("common.english")}
+              </button>
+              <button
+                type="button"
+                className={`px-2 py-1 text-xs transition-colors ${locale === "zh-CN" ? "bg-gray-900 text-white" : "bg-white text-gray-700"}`}
+                onClick={() => setLocale("zh-CN")}
+              >
+                {t("common.chineseSimplified")}
+              </button>
+            </div>
             {/* Dark mode is currently a work in progress. To test, you can change 'false' to 'true' below.
             Do not set this to true by default until all components are confirmed to support dark mode styles. */}
             {false && (
@@ -154,7 +172,7 @@ const Navbar: React.FC<NavbarProps> = ({
               />
             )}
             <Button type="text" href="https://docs.litellm.ai/docs/" target="_blank" rel="noopener noreferrer">
-              Docs
+              {t("common.docs")}
             </Button>
             <BlogDropdown />
 
